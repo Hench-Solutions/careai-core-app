@@ -45,6 +45,8 @@ import InsurerWiseCaseList  from './pages/accounts/InsurerWiseCaseList'
 import AgentManage          from './pages/accounts/AgentManage'
 import InsurerManage        from './pages/accounts/InsurerManage'
 import AgentReferralRecord         from './pages/accounts/AgentReferralRecord'
+import AgentReferralGenerate       from './pages/accounts/AgentReferralGenerate'
+import AgentReferralList           from './pages/accounts/AgentReferralList'
 import InsurancePaymentSettlement  from './pages/accounts/InsurancePaymentSettlement'
 import InsurerPaymentStatus        from './pages/accounts/InsurerPaymentStatus'
 import MisReport                   from './pages/reports/MisReport'
@@ -235,6 +237,8 @@ const router = createBrowserRouter(
           <Route path="accounts/agents"             element={<AgentManage />} />
           <Route path="accounts/insurers"           element={<InsurerManage />} />
           <Route path="accounts/agent-referral-record"        element={<AgentReferralRecord />} />
+          <Route path="accounts/agent-referral-record/generate" element={<AgentReferralGenerate />} />
+          <Route path="accounts/agent-referral-record/invoices" element={<AgentReferralList />} />
           <Route path="accounts/insurance-payment-settlement" element={<InsurancePaymentSettlement />} />
           <Route path="accounts/insurer-payment-status"       element={<InsurerPaymentStatus />} />
 

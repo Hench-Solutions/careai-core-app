@@ -3,3 +3,5 @@ dist/
 .claude/
 careai-uat/
 response.json
+bun.lock
+.env*
