@@ -1,8 +1,8 @@
-import { useState, useMemo, useRef } from 'react'
+import { useState, useMemo, useRef, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { fetchDropdown } from '../../utils/api'
 
 /* ── helpers ─────────────────────────────────────────────────────────────── */
-const CURRENCIES   = ['AED', 'USD', 'EUR', 'GBP', 'INR', 'SAR', 'KWD', 'OMR', 'QAR', 'BHD']
 const BILL_HEADERS = [
   { value: '',         label: '-- Select --' },
   { value: 'IPD',      label: 'IPD'          },
@@ -154,7 +154,7 @@ function BillEntrySection({ claimNo, memberId, form, setField, errors, isEditing
                 <input type="text" className={`cbill-form-input cbill-amt-input${errors.billAmt ? ' cbill-form-input--error' : ''}`}
                   placeholder="0.00" value={form.billAmt} onChange={handleAmtChange} onBlur={onAmtBlur} />
                 <select className="cbill-form-input cbill-curr-select" value={form.currency} onChange={e => setField('currency', e.target.value)}>
-                  {CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
+                  {currencyOptions.map(c => <option key={c.value} value={c.value}>{c.text}</option>)}
                 </select>
               </div>
               {errors.billAmt && <span className="cbill-field-error">{errors.billAmt}</span>}
@@ -803,6 +803,11 @@ export default function CaseBillEntry() {
   const [recon,    setRecon]    = useState({})
   const reconRef               = useRef(null)
   const processRef             = useRef(null)
+  const [currencyOptions, setCurrencyOptions] = useState([])
+
+  useEffect(() => {
+    fetchDropdown('drpCurrency').then(rows => setCurrencyOptions(rows.filter(r => r.value !== ''))).catch(() => setCurrencyOptions([]))
+  }, [])
 
   function setField(key, val) {
     setFormRaw(p => ({ ...p, [key]: val }))

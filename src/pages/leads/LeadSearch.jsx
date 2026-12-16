@@ -66,6 +66,7 @@ export default function LeadSearch() {
         r.source?.toLowerCase().includes(q) ||
         r.treatmentType?.toLowerCase().includes(q) ||
         r.caseManager?.toLowerCase().includes(q) ||
+        r.teamMember?.toLowerCase().includes(q) ||
         r.statusNm?.toLowerCase().includes(q)
       )
     }
@@ -75,7 +76,7 @@ export default function LeadSearch() {
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE))
   const pageRows   = filteredRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
-  const colSpan = 9 + (role.showEdit ? 2 : 0) + (role.showAction ? 1 : 0)
+  const colSpan = 10 + (role.showEdit ? 2 : 0) + (role.showAction ? 1 : 0)
 
   /* ── Search ─────────────────────────────────────────────────── */
   const doSearch = useCallback(async () => {
@@ -218,6 +219,7 @@ export default function LeadSearch() {
                   <th>Payee</th>
                   <th>Diagnosis</th>
                   <th>Case Manager</th>
+                  <th>Team Member</th>
                   <th>Status</th>
                   <th>Notes</th>
                   <th>Docs</th>
@@ -248,6 +250,7 @@ export default function LeadSearch() {
                       <td className="lsrch-td-data">{row.payee}</td>
                       <td className="lsrch-td-data">{row.treatmentType}</td>
                       <td className="lsrch-td-data">{row.caseManager}</td>
+                      <td className="lsrch-td-data">{row.teamMember}</td>
                       <td className="lsrch-td-status">{row.statusNm}</td>
                       <td>
                         <button

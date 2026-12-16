@@ -99,7 +99,7 @@ export default function InsurerForm() {
 
   useEffect(() => {
     fetchDropdown('ddlcountry').then(items => setDdlCountry([{ value: '', text: '-- Select --' }, ...items])).catch(() => {})
-    fetchMasterItems('InsurerType').then(items => setDdlInsurerType([{ value: '', text: '-- Select --' }, ...items.map(i => ({ value: i.value, text: i.text }))])).catch(() => {})
+    fetchDropdown('ddlInsurerType').then(setDdlInsurerType).catch(() => {})
     fetchMasterItems('currency').then(items => setDdlCurrency([{ value: '', text: '-- Select --' }, ...items.map(i => ({ value: i.value, text: i.text }))])).catch(() => {})
   }, [])
 

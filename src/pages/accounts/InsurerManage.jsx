@@ -1,4 +1,5 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
+import { fetchDropdown } from '../../utils/api'
 
 /* ── Demo data ────────────────────────────────────────────────────────────── */
 const SEED = [
@@ -162,6 +163,11 @@ function ListView({ insurers, onAdd, onEdit, onDelete }) {
 function FormView({ initial, onBack, onSubmit }) {
   const [form,   setForm]   = useState(initial || emptyForm())
   const [errors, setErrors] = useState({})
+  const [currencyOptions, setCurrencyOptions] = useState([])
+
+  useEffect(() => {
+    fetchDropdown('drpCurrency').then(rows => setCurrencyOptions(rows.filter(r => r.value !== ''))).catch(() => setCurrencyOptions([]))
+  }, [])
 
   const set = (k, v) => { setForm(p => ({ ...p, [k]: v })); setErrors(p => ({ ...p, [k]: '' })) }
 
@@ -208,7 +214,7 @@ function FormView({ initial, onBack, onSubmit }) {
             <Field label="Currency Code">
               <select className="agt-cb-select" value={form.currency} onChange={e => set('currency', e.target.value)}>
                 <option value="">— Select —</option>
-                {['AED','USD','EUR','GBP','INR'].map(o => <option key={o}>{o}</option>)}
+                {currencyOptions.map(o => <option key={o.value} value={o.value}>{o.text}</option>)}
               </select>
             </Field>
 

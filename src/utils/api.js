@@ -1567,7 +1567,7 @@ export async function uploadCaseDocument(claimNo, memberId, docCd, docNm, file) 
  * auth=false → no token (public forms: member, provider estimate, travel)
  * POST /Document/upload
  */
-export async function uploadDocument({ moduleCd, referenceCd, memberId = '', docTypeCd, docTypeNm, validFrom = '', validUpto = '', requestNo = '', file, auth = true }) {
+export async function uploadDocument({ moduleCd, referenceCd, memberId = '', docTypeCd, docTypeNm, validFrom = '', validUpto = '', requestNo = '', file, auth = true, allowExcel = false }) {
   const token = authUtils.getToken()
   const form  = new FormData()
   form.append('moduleCd',    moduleCd)
@@ -1578,6 +1578,7 @@ export async function uploadDocument({ moduleCd, referenceCd, memberId = '', doc
   if (validFrom)   form.append('validFrom',  validFrom)
   if (validUpto)   form.append('validUpto',  validUpto)
   if (requestNo)   form.append('requestNo',  requestNo)
+  if (allowExcel)  form.append('allowExcel', 'true')
   form.append('file',        file)
 
   const headers = {}

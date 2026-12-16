@@ -7,7 +7,7 @@ import ValidationModal from '../../components/ValidationModal'
 const MEDICAL_DOC_CD = '316'
 const MEDICAL_DOC_EXTS  = ['.jpg', '.jpeg', '.png', '.pdf']
 const MEDICAL_DOC_LABEL = 'JPEG, JPG, PNG, PDF'
-const GENERAL_DOC_ACCEPT = '.pdf,.jpg,.jpeg,.png,.doc,.docx'
+const GENERAL_DOC_ACCEPT = '.pdf,.jpg,.jpeg,.png,.doc,.docx,.xlsx,.xls'
 
 export default function CaseDocumentModal({ claimNo, memberId, onClose }) {
   const [docs,       setDocs]       = useState([])
@@ -45,7 +45,7 @@ export default function CaseDocumentModal({ claimNo, memberId, onClose }) {
 
     setUploading(true)
     try {
-      await uploadDocument({ moduleCd: 'LEAD', referenceCd: claimNo, memberId, docTypeCd: docCd, docTypeNm: docNm, file, auth: true })
+      await uploadDocument({ moduleCd: 'LEAD', referenceCd: claimNo, memberId, docTypeCd: docCd, docTypeNm: docNm, file, auth: true, allowExcel: true })
       setDocCd('')
       setFile(null)
       if (fileRef.current) fileRef.current.value = ''

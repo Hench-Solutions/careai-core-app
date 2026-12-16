@@ -1,12 +1,11 @@
 import { useState, useEffect } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
-import { getLeadByEstimateToken, submitLeadEstimateCu, uploadDocument, fetchMasterItems, fetchDocuments, openDocument, fetchEstimateExpenses, fetchEstimateRequests } from '../utils/api'
+import { getLeadByEstimateToken, submitLeadEstimateCu, uploadDocument, fetchMasterItems, fetchDropdown, fetchDocuments, openDocument, fetchEstimateExpenses, fetchEstimateRequests } from '../utils/api'
 import { authUtils } from '../utils/auth'
 import ValidationModal from './ValidationModal'
 import CodeSearchModal from './CodeSearchModal'
 
 const STATUS_ESTIMATE_SUBMITTED = 317
-const CURRENCIES = ['AED', 'USD', 'EUR', 'GBP', 'INR']
 
 /**
  * LeadEstimateCu — mirrors lead_estimate_cu.ascx from Med_Tour.
@@ -67,10 +66,13 @@ export default function LeadEstimateCu() {
   // otherwise a brand-new table is created automatically.
   const [groups, setGroups] = useState([]) // [{ roomType, roomTypeNm, pnp, lines: [] }]
 
+  const [currencyOptions, setCurrencyOptions] = useState([])
+
   useEffect(() => {
     if (!token) { setPageError('Invalid or missing link.'); setLoading(false); return }
     loadData()
     fetchMasterItems('RoomType').then(setRoomTypeOptions).catch(() => setRoomTypeOptions([]))
+    fetchDropdown('drpCurrency').then(setCurrencyOptions).catch(() => setCurrencyOptions([]))
   }, [token])
 
   useEffect(() => {
@@ -626,8 +628,7 @@ export default function LeadEstimateCu() {
                   <select name="currency" className="currency-input-dropdown" value={form.currency} onChange={handleChange}
                     disabled={groups.length > 0}
                     title={groups.length > 0 ? 'Currency cannot be changed after expense rows are added' : ''}>
-                    <option value="">-- Select --</option>
-                    {CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
+                    {currencyOptions.map(c => <option key={c.value} value={c.value}>{c.text}</option>)}
                   </select>
                 </div>
                 <div className="group-form-medical">
