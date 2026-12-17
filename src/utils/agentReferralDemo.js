@@ -2,7 +2,7 @@
    flow can be walked end to end. The functions return promises so each one can be
    swapped for an apiFetch call in api.js without touching the pages. */
 
-const KEY = 'careai_demo_agent_referral'
+const KEY = 'careai_demo_agent_referral_usd'
 
 export const STATUS = { AWAITING: 'Agent Invoice Awaiting', PROCESSING: 'Payment Under Process', PAID: 'Paid' }
 
@@ -23,13 +23,22 @@ const CASES = [
   ['TID262700213', 'Ashley Bennett',  'B', '2026-11-15', 'KPJ Hospital', 'USD', 15400, 1540, true],
   ['TID262700245', 'Christopher Reed','D', '2026-11-21', 'ABC Hospital', 'USD', 11000, 1100, true],
   ['TID262700278', 'Laura Mitchell',  'C', '2026-11-28', 'KPJ Hospital', 'USD', 8600,  860,  true],
+  ['TID262700320', 'Arjun Mehta',     'C', '2026-12-02', 'Apollo Delhi',     'INR', 500000, 50000, true],
+  ['TID262700334', 'Ayesha Khan',     'C', '2026-12-06', 'Shifa Islamabad',  'PKR', 900000, 90000, true],
   ['TID262700301', 'James Whitaker',  'B', '2026-12-05', 'ABC Hospital', 'USD', 5000,  500,  false],
 ].map(([claimNo, memberName, a, treatmentDt, hospitalNm, currencyCd, hospitalAmt, referralAmt, referralSettled]) =>
   ({ claimNo, memberName, memberId: `MEM${claimNo.slice(3)}`, treatmentTypeCd: 'TT0001', ...AGENTS[a], treatmentDt, hospitalNm, currencyCd, hospitalAmt, referralAmt, referralSettled }))
 
 const round2 = n => Math.round(n * 100) / 100
+
+// Hospitals bill in their own currency; agents are always paid in USD.
+// Demo rates only — the real screen converts with the live rate, as case referral does.
+export const USD_RATE = { USD: 1, EUR: 1.17, INR: 0.012, PKR: 0.0036 }
+export const toUsd = (amount, currencyCd) => round2(amount * USD_RATE[currencyCd])
+
+/** Agent commission in USD. A flat agreement is a USD amount per case. Percentage is always on the hospital bill, never on the referral. */
 export const commissionFor = c =>
-  c.commissionType === 'AMT' ? c.commissionAmt : round2(c.hospitalAmt * c.commissionPct / 100)
+  c.commissionType === 'AMT' ? c.commissionAmt : round2(c.hospitalAmt * USD_RATE[c.currencyCd] * c.commissionPct / 100)
 
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || [] } catch { return [] } }
 const write = invoices => localStorage.setItem(KEY, JSON.stringify(invoices))
@@ -44,28 +53,24 @@ export const invoiceStatus = inv =>
     : inv.lines.every(l => l.status === 'AWAITING') ? 'AWAITING'
       : 'PROCESSING'
 
-// Demo rate only — the real screen converts with the live rate, as case referral does.
-const USD_RATE = { USD: 1, EUR: 1.17 }
-export const toUsd = byCurrency => round2(Object.entries(byCurrency).reduce((s, [cur, amt]) => s + amt * USD_RATE[cur], 0))
-
 export const listAgents = () => Object.values(AGENTS)
 
-/** One row per agent. Amounts are held per currency; only the USD column adds them, after conversion. */
+/** One row per agent. Money is USD, except raisedBy: the same commission in each hospital's bill currency. */
 export async function fetchAgentDashboard({ fromDt = '', uptoDt = '' } = {}) {
   const lines = read().flatMap(i => i.lines)
-  const add = (map, cur, amt) => { map[cur] = round2((map[cur] ?? 0) + amt) }
   const rows = {}
   for (const c of CASES.filter(c => c.referralSettled && inRange(c.treatmentDt, fromDt, uptoDt))) {
     const row = rows[c.agentCd] ??= { agentCd: c.agentCd, agentName: c.agentName,
-      cases: 0, raised: 0, pending: 0, paid: 0, variance: 0, currencies: [], raisedBy: {}, totalBy: {} }
+      cases: 0, raised: 0, pending: 0, paid: 0, variance: 0, currencies: [], raisedBy: {}, raisedUsd: 0, totalUsd: 0 }
     const line = lines.find(l => l.claimNo === c.claimNo)
     row.cases++
     if (!row.currencies.includes(c.currencyCd)) row.currencies.push(c.currencyCd)
-    add(row.totalBy, c.currencyCd, line ? line.commission : commissionFor(c))
+    row.totalUsd = round2(row.totalUsd + (line ? line.commission : commissionFor(c)))
     if (!line) { row.pending++; continue }
     row.raised++
     row.variance = round2(row.variance + line.commission - line.systemCommission)
-    add(row.raisedBy, c.currencyCd, line.commission)
+    row.raisedUsd = round2(row.raisedUsd + line.commission)
+    row.raisedBy[c.currencyCd] = round2((row.raisedBy[c.currencyCd] ?? 0) + line.commission / line.fxRate)
     if (line.status === 'PAID') row.paid++
   }
   return Object.values(rows).sort((a, b) => a.agentName.localeCompare(b.agentName))
@@ -81,15 +86,15 @@ export async function fetchAgentPendingCases(agentCd, { fromDt = '', uptoDt = ''
 export async function createAgentReceipt({ agentCd, claimNos, remarks, agentCalc = {} }) {
   const cases = pending().filter(c => c.agentCd === agentCd && claimNos.includes(c.claimNo))
   if (!cases.length || cases.length !== claimNos.length) throw new Error('Some cases are no longer pending. Refresh and try again.')
-  if (new Set(cases.map(c => c.currencyCd)).size > 1) throw new Error('One receipt can hold only one currency.')
   if (cases.some(c => agentCalc[c.claimNo] > commissionFor(c))) throw new Error('Agent calculation cannot exceed the system calculated amount.')
   const invoices = read()
   const id = invoices.length + 1
   const invoice = {
     id, invoiceNo: `AGR${String(id).padStart(6, '0')}`,
-    agentCd, agentName: cases[0].agentName, currencyCd: cases[0].currencyCd,
+    agentCd, agentName: cases[0].agentName,
     createdDt: new Date().toLocaleDateString('en-CA'), remarks,
-    lines: cases.map(c => ({ ...c, systemCommission: commissionFor(c), commission: agentCalc[c.claimNo] ?? commissionFor(c), status: 'AWAITING' })),
+    // fxRate is frozen on the receipt so a later rate change cannot alter it.
+    lines: cases.map(c => ({ ...c, fxRate: USD_RATE[c.currencyCd], systemCommission: commissionFor(c), commission: agentCalc[c.claimNo] ?? commissionFor(c), status: 'AWAITING' })),
   }
   write([...invoices, invoice])
   return invoice

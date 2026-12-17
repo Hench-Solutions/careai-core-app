@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { fetchAgentDashboard, listAgents, resetAgentDemo, toUsd } from '../../utils/agentReferralDemo'
+import { fetchAgentDashboard, listAgents, resetAgentDemo } from '../../utils/agentReferralDemo'
 import { Tile, DemoNote, EmptyRow, fmtAmt, fmtByCurrency, bannerStyle } from '../../components/AgentReferralUi'
 
 /** Agent-wise summary of cases whose hospital referral is settled — entry point of the flow. */
@@ -23,7 +23,7 @@ export default function AgentReferralRecord() {
   const shown = rows.filter(r => (!fAgent || r.agentCd === fAgent)
     && (!fCurrency || r.currencies.includes(fCurrency)))
   const total = key => shown.reduce((s, r) => s + r[key], 0)
-  const usd = key => fmtAmt(shown.reduce((s, r) => s + toUsd(r[key]), 0))
+  const usd = key => fmtAmt(shown.reduce((s, r) => s + r[key], 0))
 
   return (
     <div className="lsrch-page">
@@ -49,6 +49,8 @@ export default function AgentReferralRecord() {
                 <option value="">All (Multi-currency)</option>
                 <option>USD</option>
                 <option>EUR</option>
+                <option>INR</option>
+                <option>PKR</option>
               </select>
             </div>
             <div className="cbill-filter-item">
@@ -75,8 +77,8 @@ export default function AgentReferralRecord() {
         <Tile label="Receipt Raised"       value={total('raised')} color="#2e7d32" />
         <Tile label="Pending"              value={total('pending')} color="#b26a00" />
         <Tile label="Paid"                 value={total('paid')} />
-        <Tile label="Receipt Raised Value" value={`${usd('raisedBy')} USD`} />
-        <Tile label="Total Receipt Value"  value={`${usd('totalBy')} USD`} />
+        <Tile label="Receipt Raised Value" value={`${usd('raisedUsd')} USD`} />
+        <Tile label="Total Receipt Value"  value={`${usd('totalUsd')} USD`} />
       </div>
 
       <div className="panel-card" style={{ overflowX: 'auto' }}>
@@ -103,7 +105,7 @@ export default function AgentReferralRecord() {
                 <td style={{ textAlign: 'center' }}>{r.pending}</td>
                 <td style={{ color: r.variance < 0 ? '#c0392b' : '#555' }}>{fmtAmt(r.variance)}</td>
                 <td className="lsrch-td-data cbill-amount">{fmtByCurrency(r.raisedBy)}</td>
-                <td className="lsrch-td-data cbill-amount">{fmtAmt(toUsd(r.raisedBy))}</td>
+                <td className="lsrch-td-data cbill-amount">{fmtAmt(r.raisedUsd)}</td>
                 <td style={{ textAlign: 'center' }}>
                   <div style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>
                     <button className="cbl-invoice-btn" onClick={() => navigate(`/accounts/agent-referral-record/generate?agentCd=${r.agentCd}`)}>

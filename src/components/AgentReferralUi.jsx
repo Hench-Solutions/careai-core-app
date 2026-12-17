@@ -1,4 +1,4 @@
-import { STATUS } from '../utils/agentReferralDemo'
+import { STATUS, toUsd } from '../utils/agentReferralDemo'
 
 export const fmtAmt = n => (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
@@ -14,17 +14,26 @@ export function AgentTiles({ row }) {
       <Tile label="Receipt Raised"       value={row?.raised ?? 0} color="#2e7d32" />
       <Tile label="Pending"              value={row?.pending ?? 0} color="#b26a00" />
       <Tile label="Paid"                 value={row?.paid ?? 0} />
-      <Tile label="Currency"             value={row?.currencies.join(', ') || '—'} />
-      <Tile label="Receipt Raised Value" value={fmtByCurrency(row?.raisedBy)} />
-      <Tile label="Total Receipt Value"  value={fmtByCurrency(row?.totalBy)} />
+      <Tile label="Bill Currency"        value={row?.currencies.join(', ') || '—'} />
+      <Tile label="Receipt Raised Value" value={`${fmtAmt(row?.raisedUsd)} USD`} />
+      <Tile label="Total Receipt Value"  value={`${fmtAmt(row?.totalUsd)} USD`} />
     </div>
   )
 }
 
-// Phone layout helpers: header buttons drop under the title, and the Select column stays in view.
+/** A hospital amount in its bill currency, with the USD value underneath when it differs. */
+export function BillAmount({ amount, currencyCd }) {
+  return (
+    <>
+      {fmtAmt(amount)} {currencyCd}
+      {currencyCd !== 'USD' && <small style={{ display: 'block', color: '#888', whiteSpace: 'nowrap' }}>≈ {fmtAmt(toUsd(amount, currencyCd))} USD</small>}
+    </>
+  )
+}
+
+// Phone layout helpers: header buttons drop under the title.
 export const bannerStyle = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 16 }
 export const bannerActions = { display: 'flex', flexWrap: 'wrap', gap: 8, marginLeft: 'auto', whiteSpace: 'nowrap' }
-export const stickySelect = { position: 'sticky', right: 0, textAlign: 'center', boxShadow: '-6px 0 8px -6px rgba(0,0,0,0.2)' }
 
 export function Tile({ label, value, color }) {
   return (

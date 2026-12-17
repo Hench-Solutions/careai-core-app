@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { STATUS, fetchAgentDashboard, fetchAgentInvoices, invoiceStatus, listAgents, updateAgentLineStatus } from '../../utils/agentReferralDemo'
-import { AgentTiles, Tile, StatusBadge, DemoNote, EmptyRow, fmtAmt, bannerStyle, bannerActions, stickySelect } from '../../components/AgentReferralUi'
+import { AgentTiles, BillAmount, Tile, StatusBadge, DemoNote, EmptyRow, fmtAmt, bannerStyle, bannerActions } from '../../components/AgentReferralUi'
 
 const PAGE_SIZE = 10
 const sum = lines => lines.reduce((s, l) => s + l.commission, 0)
@@ -10,14 +10,14 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 function printReceipt(inv) {
   const w = window.open('', '_blank')
   if (!w) return
-  const rows = inv.lines.map(l => `<tr><td>${esc(l.claimNo)}</td><td>${esc(l.memberName)}</td><td>${fmtAmt(l.hospitalAmt)}</td>
-    <td>${l.commissionType === 'AMT' ? 'Fixed' : esc(l.commissionPct) + '%'}</td><td>${fmtAmt(l.commission)}</td></tr>`).join('')
+  const rows = inv.lines.map(l => `<tr><td>${esc(l.claimNo)}</td><td>${esc(l.memberName)}</td><td>${fmtAmt(l.hospitalAmt)} ${esc(l.currencyCd)}</td>
+    <td>${l.commissionType === 'AMT' ? 'Flat' : esc(l.commissionPct) + '%'}</td><td>${fmtAmt(l.commission)}</td></tr>`).join('')
   w.document.write(`<!doctype html><title>Commission Receipt ${esc(inv.invoiceNo)}</title>
     <style>body{font-family:Arial,sans-serif;padding:24px}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #ddd;padding:8px;font-size:13px;text-align:left}</style>
     <h2>Agent Commission Receipt — ${esc(inv.invoiceNo)}</h2>
     <div>Agent: ${esc(inv.agentName)} &nbsp; Date: ${esc(inv.createdDt)}</div>
-    <table><tr><th>Treatment ID</th><th>Member</th><th>Hospital Amount</th><th>Agreed</th><th>Commission</th></tr>${rows}
-    <tr><th colspan="4">Total commission (${esc(inv.currencyCd)})</th><th>${fmtAmt(sum(inv.lines))}</th></tr></table>
+    <table><tr><th>Treatment ID</th><th>Member</th><th>Hospital Amount</th><th>Agreed</th><th>Commission (USD)</th></tr>${rows}
+    <tr><th colspan="4">Total commission (USD)</th><th>${fmtAmt(sum(inv.lines))}</th></tr></table>
     <p><b>Remarks / Terms:</b><br>${esc(inv.remarks) || '—'}</p>`)
   w.document.close()
   w.print()
@@ -48,7 +48,7 @@ function SettlementPopup({ invoice, status, onClose, onSaved }) {
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }}>
       <div className="panel-card" role="dialog" aria-label="Settlement" style={{ width: 'min(1250px, 100%)', maxHeight: '90vh', overflowY: 'auto', padding: 20 }}>
-        <h3 style={{ marginTop: 0 }}>Settlement — {invoice.agentName} ({invoice.invoiceNo}, {invoice.currencyCd})</h3>
+        <h3 style={{ marginTop: 0 }}>Settlement — {invoice.agentName} ({invoice.invoiceNo}, USD)</h3>
         {status && <p style={{ fontSize: 12, color: '#666' }}>Showing {STATUS[status]} only: {lines.length} of {invoice.lines.length} cases.</p>}
         {allPaid && (
           <p className="lsrch-error" style={{ background: '#eef7ee', color: '#2e7d32', padding: '10px 14px', borderRadius: 6 }}>
@@ -60,8 +60,8 @@ function SettlementPopup({ invoice, status, onClose, onSaved }) {
             <thead>
               <tr>
                 <th>S.No.</th><th>Treatment ID</th><th>Member Name</th><th>Agent Name</th><th>Hospital Amount</th>
-                <th>Referral Amount<br /><small>(for reference)</small></th><th>Agreed %</th><th>Agent Commission</th>
-                <th>Status</th><th style={{ ...stickySelect, background: '#1f4e78' }}>Select</th>
+                <th>Referral Amount<br /><small>(for reference)</small></th><th>Agreed %</th><th>Agent Commission<br /><small>(USD)</small></th>
+                <th>Status</th><th className="agref-select">Select</th>
               </tr>
             </thead>
             <tbody>
@@ -72,12 +72,12 @@ function SettlementPopup({ invoice, status, onClose, onSaved }) {
                   <td className="lsrch-td-claim">{l.claimNo}</td>
                   <td className="lsrch-td-data">{l.memberName}</td>
                   <td className="lsrch-td-data">{invoice.agentName}</td>
-                  <td className="lsrch-td-data cbill-amount">{fmtAmt(l.hospitalAmt)}</td>
-                  <td className="lsrch-td-data cbill-amount">{fmtAmt(l.referralAmt)}</td>
-                  <td className="lsrch-td-data">{l.commissionType === 'AMT' ? 'Fixed amount' : l.commissionPct}</td>
+                  <td className="lsrch-td-data cbill-amount"><BillAmount amount={l.hospitalAmt} currencyCd={l.currencyCd} /></td>
+                  <td className="lsrch-td-data cbill-amount"><BillAmount amount={l.referralAmt} currencyCd={l.currencyCd} /></td>
+                  <td className="lsrch-td-data">{l.commissionType === 'AMT' ? 'Flat' : l.commissionPct}</td>
                   <td className="lsrch-td-data cbill-amount">{fmtAmt(l.commission)}</td>
                   <td><StatusBadge status={l.status} /></td>
-                  <td style={{ ...stickySelect, background: '#fff' }}>
+                  <td className="agref-select">
                     <input type="checkbox" aria-label={`Select ${l.claimNo}`} disabled={l.status === 'PAID'} checked={selected.includes(l.claimNo)}
                       onChange={() => setSelected(s => s.includes(l.claimNo) ? s.filter(x => x !== l.claimNo) : [...s, l.claimNo])} />
                   </td>
@@ -249,7 +249,7 @@ export default function AgentReferralList() {
                     <td className="lsrch-td-data">{r.invoiceNo}</td>
                     <td className="lsrch-td-data">{r.createdDt}</td>
                     <td><StatusBadge status={invoiceStatus(r)} /></td>
-                    <td className="lsrch-td-data cbill-amount">{fmtAmt(sum(r.lines))} {r.currencyCd}</td>
+                    <td className="lsrch-td-data cbill-amount">{fmtAmt(sum(r.lines))} USD</td>
                     <td className="lsrch-td-data cbill-amount">{fmtAmt(paid)}</td>
                     <td className="lsrch-td-data cbill-amount" style={{ color: paid && balance ? '#c0392b' : undefined }}>{balance ? fmtAmt(balance) : '—'}</td>
                     <td>

@@ -1,14 +1,13 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { createAgentReceipt, fetchAgentDashboard, fetchAgentPendingCases, listAgents } from '../../utils/agentReferralDemo'
-import { AgentTiles, DemoNote, fmtAmt, bannerStyle, bannerActions, stickySelect } from '../../components/AgentReferralUi'
+import { AgentTiles, BillAmount, DemoNote, fmtAmt, bannerStyle, bannerActions } from '../../components/AgentReferralUi'
 
 /** Pending (settled, not yet receipted) cases of one agent → receipt the agent invoices against. */
 export default function AgentReferralGenerate() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const agentCd  = params.get('agentCd') ?? ''
-  const qpCurrency = params.get('currencyCd')
   const agent    = listAgents().find(a => a.agentCd === agentCd)
   const invoicesPath = `/accounts/agent-referral-record/invoices?agentCd=${agentCd}`
 
@@ -28,12 +27,10 @@ export default function AgentReferralGenerate() {
     fetchAgentDashboard().then(all => setSummary(all.filter(r => r.agentCd === agentCd)))
     fetchAgentPendingCases(agentCd, filters).then(cases => {
       setRows(cases)
-      // Preselect one currency only — a receipt cannot mix them.
-      const currency = qpCurrency ?? cases[0]?.currencyCd
-      setSelected(cases.filter(c => c.currencyCd === currency).map(c => c.claimNo))
+      setSelected(cases.map(c => c.claimNo))
     })
   }
-  useEffect(() => { load() }, [agentCd, qpCurrency]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load() }, [agentCd]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const finalFor = r => agentCalc[r.claimNo] ?? r.commission
   // Digits only, capped at the system amount — same rule as Hospital Calculation in case referral.
@@ -43,16 +40,12 @@ export default function AgentReferralGenerate() {
   }
 
   const picked     = rows.filter(r => selected.includes(r.claimNo))
-  const currencies = [...new Set(picked.map(r => r.currencyCd))]
-  const mixed      = new Set(rows.map(r => r.currencyCd)).size > 1
   const total      = picked.reduce((s, r) => s + finalFor(r), 0)
-  const totalText  = currencies.length > 1 ? 'Mixed currencies' : `${fmtAmt(total)} ${mixed ? currencies[0] ?? '' : ''}`
   const toggle     = claimNo => setSelected(s => s.includes(claimNo) ? s.filter(x => x !== claimNo) : [...s, claimNo])
 
   async function handleGenerate() {
     setError('')
     if (!picked.length) { setError('Select at least one case.'); return }
-    if (currencies.length > 1) { setError('Select cases of one currency only.'); return }
     if (!window.confirm('Generate the commission receipt? These cases will be locked to it.')) return
     try {
       const receipt = await createAgentReceipt({ agentCd, claimNos: selected, remarks, agentCalc })
@@ -130,13 +123,13 @@ export default function AgentReferralGenerate() {
       {rows.length > 0 && (
         <>
           <div className="panel-card" style={{ marginBottom: 16, overflowX: 'auto' }}>
-            <table className="lsrch-table" style={{ minWidth: 1000 }}>
+            <table className="lsrch-table agref-table" style={{ minWidth: 900 }}>
               <thead>
                 <tr>
                   <th>Case / Claim ID</th><th>Patient</th><th>Type</th><th>Treatment Date</th>
                   <th>Hospital Amount</th><th>Referral Amount<br /><small>(for reference)</small></th>
-                  <th>Agreed %</th><th>System Calculated</th><th>Agent Calculation</th><th>Variance</th>
-                  <th>Final Amount</th><th style={{ ...stickySelect, background: '#1f4e78' }}>Select</th>
+                  <th>Agreed %</th><th>System Calculated<br /><small>(USD)</small></th><th>Agent Calculation<br /><small>(USD)</small></th><th>Variance</th>
+                  <th>Final Amount<br /><small>(USD)</small></th><th className="agref-select">Select</th>
                 </tr>
               </thead>
               <tbody>
@@ -149,17 +142,17 @@ export default function AgentReferralGenerate() {
                       <td className="lsrch-td-data">{r.memberName} ({r.memberId})</td>
                       <td className="lsrch-td-data">{r.treatmentTypeCd}</td>
                       <td className="lsrch-td-data">{r.treatmentDt}</td>
-                      <td className="lsrch-td-data cbill-amount">{fmtAmt(r.hospitalAmt)}{mixed && ` ${r.currencyCd}`}</td>
-                      <td className="lsrch-td-data cbill-amount">{fmtAmt(r.referralAmt)}</td>
-                      <td className="lsrch-td-data">{r.commissionType === 'AMT' ? 'Fixed' : r.commissionPct}</td>
+                      <td className="lsrch-td-data cbill-amount"><BillAmount amount={r.hospitalAmt} currencyCd={r.currencyCd} /></td>
+                      <td className="lsrch-td-data cbill-amount"><BillAmount amount={r.referralAmt} currencyCd={r.currencyCd} /></td>
+                      <td className="lsrch-td-data">{r.commissionType === 'AMT' ? 'Flat' : r.commissionPct}</td>
                       <td className="lsrch-td-data cbill-amount">{fmtAmt(r.commission)}</td>
                       <td>
-                        <input className="prv-input" style={{ width: 110 }} inputMode="numeric" placeholder="not received"
+                        <input className="prv-input" style={{ width: 100 }} inputMode="numeric" placeholder="not received"
                           aria-label={`Agent calculation ${r.claimNo}`} value={stated ?? ''} onChange={e => handleAgentCalc(r, e.target.value)} />
                       </td>
                       <td style={{ color: variance === null ? '#888' : variance < 0 ? '#c0392b' : '#555' }}>{variance === null ? '—' : fmtAmt(variance)}</td>
                       <td className="lsrch-td-data cbill-amount" style={{ fontWeight: 700 }}>{fmtAmt(finalFor(r))}</td>
-                      <td style={{ ...stickySelect, background: '#fff' }}>
+                      <td className="agref-select">
                         <input type="checkbox" aria-label={`Select ${r.claimNo}`} checked={selected.includes(r.claimNo)} onChange={() => toggle(r.claimNo)} />
                       </td>
                     </tr>
@@ -167,7 +160,8 @@ export default function AgentReferralGenerate() {
                 })}
                 <tr style={{ fontWeight: 700, background: '#f7f5fb' }}>
                   <td colSpan={10}>Grand Total — {picked.length} of {rows.length} cases selected</td>
-                  <td className="cbill-amount" colSpan={2}>{totalText}</td>
+                  <td className="cbill-amount">{fmtAmt(total)} USD</td>
+                  <td className="agref-select"></td>
                 </tr>
               </tbody>
             </table>

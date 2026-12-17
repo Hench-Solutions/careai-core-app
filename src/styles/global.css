@@ -5577,3 +5577,12 @@ thead .ec-label-col { z-index: 3; }
   .inv-print-area { padding: 0 !important; max-width: 100% !important; }
   .inv-page-wrap { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
 }
+
+/* Agent referral tables: tighter cells so they fit a laptop; Select is pinned only on narrow screens. */
+.agref-table th, .agref-table td { padding-left: 7px; padding-right: 7px; }
+.agref-select { text-align: center; }
+@media (max-width: 768px) {
+  .agref-select { position: sticky; right: 0; box-shadow: -6px 0 8px -6px rgba(0,0,0,0.2); }
+  th.agref-select { background: #1f4e78; }
+  td.agref-select { background: #fff; }
+}
