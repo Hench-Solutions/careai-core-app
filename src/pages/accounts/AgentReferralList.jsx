@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { STATUS, fetchAgentDashboard, fetchAgentInvoices, invoiceStatus, listAgents, updateAgentLineStatus } from '../../utils/agentReferralDemo'
-import { AgentTiles, BillAmount, Tile, StatusBadge, DemoNote, EmptyRow, fmtAmt, bannerStyle, bannerActions } from '../../components/AgentReferralUi'
+import { STATUS, fetchAgentDashboard, fetchAgentInvoices, invoiceStatus, useAgentOptions, updateAgentLineStatus } from '../../utils/agentReferralApi'
+import { AgentTiles, BillAmount, Tile, StatusBadge, EmptyRow, fmtAmt, bannerStyle, bannerActions } from '../../components/AgentReferralUi'
 
 const PAGE_SIZE = 10
 const sum = lines => lines.reduce((s, l) => s + l.commission, 0)
@@ -72,8 +72,8 @@ function SettlementPopup({ invoice, status, onClose, onSaved }) {
                   <td className="lsrch-td-claim">{l.claimNo}</td>
                   <td className="lsrch-td-data">{l.memberName}</td>
                   <td className="lsrch-td-data">{invoice.agentName}</td>
-                  <td className="lsrch-td-data cbill-amount"><BillAmount amount={l.hospitalAmt} currencyCd={l.currencyCd} /></td>
-                  <td className="lsrch-td-data cbill-amount"><BillAmount amount={l.referralAmt} currencyCd={l.currencyCd} /></td>
+                  <td className="lsrch-td-data cbill-amount"><BillAmount amount={l.hospitalAmt} currencyCd={l.currencyCd} fx={l.fxRate} /></td>
+                  <td className="lsrch-td-data cbill-amount"><BillAmount amount={l.referralAmt} currencyCd={l.currencyCd} fx={l.fxRate} /></td>
                   <td className="lsrch-td-data">{l.commissionType === 'AMT' ? 'Flat' : l.commissionPct}</td>
                   <td className="lsrch-td-data cbill-amount">{fmtAmt(l.commission)}</td>
                   <td><StatusBadge status={l.status} /></td>
@@ -119,6 +119,7 @@ function SettlementPopup({ invoice, status, onClose, onSaved }) {
 
 export default function AgentReferralList() {
   const navigate = useNavigate()
+  const agents = useAgentOptions()
   const [params] = useSearchParams()
   const qpAgent  = params.get('agentCd') ?? ''
 
@@ -136,7 +137,7 @@ export default function AgentReferralList() {
   const loadSummary = () => fetchAgentDashboard().then(all => setSummary(all.filter(r => !qpAgent || r.agentCd === qpAgent)))
   useEffect(() => { loadSummary() }, [qpAgent]) // eslint-disable-line react-hooks/exhaustive-deps
   const count = key => summary.reduce((s, r) => s + r[key], 0)
-  const agentName = listAgents().find(a => a.agentCd === qpAgent)?.agentName
+  const agentName = agents.find(a => a.agentCd === qpAgent)?.agentName
 
   const found = rows.filter(r => `${r.agentName} ${r.invoiceNo}`.toLowerCase().includes(search.trim().toLowerCase()))
   const totalPages = Math.max(1, Math.ceil(found.length / PAGE_SIZE))
@@ -173,7 +174,6 @@ export default function AgentReferralList() {
           <button className="btn-outline" onClick={() => navigate('/accounts/agent-referral-record')}><i className="fas fa-arrow-left"></i>&nbsp; Back</button>
         </div>
       </div>
-      <DemoNote />
 
       <div className="panel-card" style={{ marginBottom: 16 }}>
         <div className="lsrch-filter-panel">
@@ -197,7 +197,7 @@ export default function AgentReferralList() {
               <label className="cbill-label">Select Agent</label>
               <select className="cbill-input" value={filters.agentCd} onChange={set('agentCd')}>
                 <option value="">All</option>
-                {listAgents().map(a => <option key={a.agentCd} value={a.agentCd}>{a.agentName}</option>)}
+                {agents.map(a => <option key={a.agentCd} value={a.agentCd}>{a.agentName}</option>)}
               </select>
             </div>
           </div>

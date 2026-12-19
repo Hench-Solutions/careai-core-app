@@ -1,14 +1,15 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { createAgentReceipt, fetchAgentDashboard, fetchAgentPendingCases, listAgents } from '../../utils/agentReferralDemo'
-import { AgentTiles, BillAmount, DemoNote, fmtAmt, bannerStyle, bannerActions } from '../../components/AgentReferralUi'
+import { createAgentReceipt, fetchAgentDashboard, fetchAgentPendingCases, useAgentOptions } from '../../utils/agentReferralApi'
+import { AgentTiles, BillAmount, fmtAmt, bannerStyle, bannerActions } from '../../components/AgentReferralUi'
 
 /** Pending (settled, not yet receipted) cases of one agent → receipt the agent invoices against. */
 export default function AgentReferralGenerate() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const agentCd  = params.get('agentCd') ?? ''
-  const agent    = listAgents().find(a => a.agentCd === agentCd)
+  const agents   = useAgentOptions()
+  const agent    = agents.find(a => a.agentCd === agentCd)
   const invoicesPath = `/accounts/agent-referral-record/invoices?agentCd=${agentCd}`
 
   const [rows,     setRows]     = useState([])
@@ -27,12 +28,12 @@ export default function AgentReferralGenerate() {
     fetchAgentDashboard().then(all => setSummary(all.filter(r => r.agentCd === agentCd)))
     fetchAgentPendingCases(agentCd, filters).then(cases => {
       setRows(cases)
-      setSelected(cases.map(c => c.claimNo))
+      setSelected(cases.filter(c => c.commission !== null).map(c => c.claimNo))
     })
   }
   useEffect(() => { load() }, [agentCd]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const finalFor = r => agentCalc[r.claimNo] ?? r.commission
+  const finalFor = r => agentCalc[r.claimNo] ?? r.commission ?? 0
   // Digits only, capped at the system amount — same rule as Hospital Calculation in case referral.
   function handleAgentCalc(r, raw) {
     const digits = raw.replace(/[^0-9]/g, '')
@@ -66,7 +67,6 @@ export default function AgentReferralGenerate() {
           <button className="btn-outline" onClick={() => navigate('/accounts/agent-referral-record')}><i className="fas fa-arrow-left"></i>&nbsp; Back</button>
         </div>
       </div>
-      <DemoNote />
 
       {receiptNo && (
         <div className="vmodal-overlay" onClick={() => setReceiptNo('')}>
@@ -142,18 +142,18 @@ export default function AgentReferralGenerate() {
                       <td className="lsrch-td-data">{r.memberName} ({r.memberId})</td>
                       <td className="lsrch-td-data">{r.treatmentTypeCd}</td>
                       <td className="lsrch-td-data">{r.treatmentDt}</td>
-                      <td className="lsrch-td-data cbill-amount"><BillAmount amount={r.hospitalAmt} currencyCd={r.currencyCd} /></td>
-                      <td className="lsrch-td-data cbill-amount"><BillAmount amount={r.referralAmt} currencyCd={r.currencyCd} /></td>
-                      <td className="lsrch-td-data">{r.commissionType === 'AMT' ? 'Flat' : r.commissionPct}</td>
-                      <td className="lsrch-td-data cbill-amount">{fmtAmt(r.commission)}</td>
+                      <td className="lsrch-td-data cbill-amount"><BillAmount amount={r.hospitalAmt} currencyCd={r.currencyCd} fx={r.fxRate} /></td>
+                      <td className="lsrch-td-data cbill-amount"><BillAmount amount={r.referralAmt} currencyCd={r.currencyCd} fx={r.fxRate} /></td>
+                      <td className="lsrch-td-data">{r.commissionType === 'AMT' ? 'Flat' : r.commissionType === 'PCT' ? r.commissionPct : '—'}</td>
+                      <td className="lsrch-td-data cbill-amount">{r.commission === null ? <span style={{ color: '#c0392b', fontSize: 12 }}>{r.problem}</span> : fmtAmt(r.commission)}</td>
                       <td>
-                        <input className="prv-input" style={{ width: 100 }} inputMode="numeric" placeholder="not received"
+                        <input className="prv-input" style={{ width: 100 }} disabled={r.commission === null} inputMode="numeric" placeholder="not received"
                           aria-label={`Agent calculation ${r.claimNo}`} value={stated ?? ''} onChange={e => handleAgentCalc(r, e.target.value)} />
                       </td>
                       <td style={{ color: variance === null ? '#888' : variance < 0 ? '#c0392b' : '#555' }}>{variance === null ? '—' : fmtAmt(variance)}</td>
                       <td className="lsrch-td-data cbill-amount" style={{ fontWeight: 700 }}>{fmtAmt(finalFor(r))}</td>
                       <td className="agref-select">
-                        <input type="checkbox" aria-label={`Select ${r.claimNo}`} checked={selected.includes(r.claimNo)} onChange={() => toggle(r.claimNo)} />
+                        <input type="checkbox" disabled={r.commission === null} aria-label={`Select ${r.claimNo}`} checked={selected.includes(r.claimNo)} onChange={() => toggle(r.claimNo)} />
                       </td>
                     </tr>
                   )

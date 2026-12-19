@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { fetchAgentDashboard, listAgents, resetAgentDemo } from '../../utils/agentReferralDemo'
-import { Tile, DemoNote, EmptyRow, fmtAmt, fmtByCurrency, bannerStyle } from '../../components/AgentReferralUi'
+import { fetchAgentDashboard, useAgentOptions } from '../../utils/agentReferralApi'
+import { Tile, EmptyRow, fmtAmt, fmtByCurrency, bannerStyle } from '../../components/AgentReferralUi'
 
 /** Agent-wise summary of cases whose hospital referral is settled — entry point of the flow. */
 export default function AgentReferralRecord() {
   const navigate = useNavigate()
+  const agents = useAgentOptions()
   const [fAgent,  setFAgent]  = useState('')
   const [fFromDt, setFFromDt] = useState('')
   const [fUptoDt, setFUptoDt] = useState('')
@@ -30,7 +31,6 @@ export default function AgentReferralRecord() {
       <div className="page-header-banner" style={bannerStyle}>
         <h2 style={{ maxWidth: 'calc(100% - 16px)' }}>Commission Run — Agent Referral Dashboard</h2>
       </div>
-      <DemoNote />
 
       <div className="panel-card" style={{ marginBottom: 16 }}>
         <div className="lsrch-filter-panel">
@@ -57,7 +57,7 @@ export default function AgentReferralRecord() {
               <label className="cbill-label">Agent</label>
               <select className="cbill-input" value={fAgent} onChange={e => setFAgent(e.target.value)}>
                 <option value="">All</option>
-                {listAgents().map(a => <option key={a.agentCd} value={a.agentCd}>{a.agentName}</option>)}
+                {agents.map(a => <option key={a.agentCd} value={a.agentCd}>{a.agentName}</option>)}
               </select>
             </div>
           </div>
@@ -122,9 +122,6 @@ export default function AgentReferralRecord() {
         </table>
       </div>
 
-      <div className="lsrch-btn-row" style={{ marginTop: 16 }}>
-        <button className="btn-outline" onClick={() => { resetAgentDemo(); handleRefresh() }}><i className="fas fa-undo"></i>&nbsp; Reset demo data</button>
-      </div>
     </div>
   )
 }

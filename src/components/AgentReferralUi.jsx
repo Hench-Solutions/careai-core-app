@@ -1,4 +1,4 @@
-import { STATUS, toUsd } from '../utils/agentReferralDemo'
+import { STATUS } from '../utils/agentReferralApi'
 
 export const fmtAmt = n => (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
@@ -21,12 +21,13 @@ export function AgentTiles({ row }) {
   )
 }
 
-/** A hospital amount in its bill currency, with the USD value underneath when it differs. */
-export function BillAmount({ amount, currencyCd }) {
+/** A hospital amount in its bill currency, with the USD value (at the rate frozen/fetched for the case) underneath when it differs. */
+export function BillAmount({ amount, currencyCd, fx }) {
+  if (amount === null || amount === undefined) return <>—</>
   return (
     <>
       {fmtAmt(amount)} {currencyCd}
-      {currencyCd !== 'USD' && <small style={{ display: 'block', color: '#888', whiteSpace: 'nowrap' }}>≈ {fmtAmt(toUsd(amount, currencyCd))} USD</small>}
+      {currencyCd !== 'USD' && fx && <small style={{ display: 'block', color: '#888', whiteSpace: 'nowrap' }}>≈ {fmtAmt(amount * fx)} USD</small>}
     </>
   )
 }
@@ -53,10 +54,6 @@ export function StatusBadge({ status }) {
       {STATUS[status]}
     </span>
   )
-}
-
-export function DemoNote() {
-  return <p style={{ fontSize: 12, color: '#b26a00', margin: '0 0 12px' }}><i className="fas fa-flask"></i>&nbsp; Demo data — not saved to the server.</p>
 }
 
 export function EmptyRow({ colSpan, text }) {
