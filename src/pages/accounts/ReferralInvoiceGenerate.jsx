@@ -172,6 +172,9 @@ export default function ReferralInvoiceGenerate() {
     return errs
   }
 
+  // After generating, the next step starts from the main screen.
+  const toDashboard = () => navigate('/accounts/referral-invoice/dashboard')
+
   async function handleGenerate() {
     const errs = validateForSave()
     if (errs.length) { setModalMsgs(errs); return }
@@ -194,7 +197,7 @@ export default function ReferralInvoiceGenerate() {
       <ValidationModal messages={modalMsgs} onClose={() => setModalMsgs([])} />
 
       {successMsg && (
-        <div className="vmodal-overlay" onClick={() => setSuccessMsg('')}>
+        <div className="vmodal-overlay" onClick={toDashboard}>
           <div className="vmodal-box" onClick={e => e.stopPropagation()}>
             <div className="vmodal-header" style={{ background: 'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)' }}>
               <i className="fas fa-check-circle"></i><span>Success</span>
@@ -204,7 +207,7 @@ export default function ReferralInvoiceGenerate() {
             </div>
             <div className="vmodal-footer">
               <button className="vmodal-ok" style={{ background: 'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)' }}
-                onClick={() => setSuccessMsg('')}>OK</button>
+                onClick={toDashboard}>OK</button>
             </div>
           </div>
         </div>

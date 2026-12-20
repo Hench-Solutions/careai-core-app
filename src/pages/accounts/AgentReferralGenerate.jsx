@@ -44,14 +44,15 @@ export default function AgentReferralGenerate() {
   const total      = picked.reduce((s, r) => s + finalFor(r), 0)
   const toggle     = claimNo => setSelected(s => s.includes(claimNo) ? s.filter(x => x !== claimNo) : [...s, claimNo])
 
+  // After generating, the next step starts from the main screen.
+  const toDashboard = () => navigate('/accounts/agent-referral-record')
+
   async function handleGenerate() {
     setError('')
     if (!picked.length) { setError('Select at least one case.'); return }
     if (!window.confirm('Generate the commission receipt? These cases will be locked to it.')) return
     try {
       const receipt = await createAgentReceipt({ agentCd, claimNos: selected, remarks, agentCalc })
-      load({ fromDt: fFromDt, uptoDt: fUptoDt })
-      setRemarks('')
       setReceiptNo(receipt.invoiceNo)
     } catch (err) {
       setError(err.message)
@@ -69,7 +70,7 @@ export default function AgentReferralGenerate() {
       </div>
 
       {receiptNo && (
-        <div className="vmodal-overlay" onClick={() => setReceiptNo('')}>
+        <div className="vmodal-overlay" onClick={toDashboard}>
           <div className="vmodal-box" role="dialog" aria-label="Success" onClick={e => e.stopPropagation()}>
             <div className="vmodal-header" style={{ background: 'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)' }}>
               <i className="fas fa-check-circle"></i><span>Success</span>
@@ -78,7 +79,7 @@ export default function AgentReferralGenerate() {
               <ul className="vmodal-list"><li><i className="fas fa-check"></i>Commission receipt {receiptNo} generated successfully.</li></ul>
             </div>
             <div className="vmodal-footer">
-              <button className="vmodal-ok" style={{ background: 'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)' }} onClick={() => setReceiptNo('')}>OK</button>
+              <button className="vmodal-ok" style={{ background: 'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)' }} onClick={toDashboard}>OK</button>
             </div>
           </div>
         </div>
