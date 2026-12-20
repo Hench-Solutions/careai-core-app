@@ -128,13 +128,14 @@ export default function AgentReferralList() {
   const [open,    setOpen]    = useState(null)
   const [applied, setApplied] = useState('')
 
-  const load = (f = filters) => fetchAgentInvoices(f).then(found => { setRows(found); setApplied(f.status) })
+  const [error,   setError]   = useState('')
+  const load = (f = filters) => fetchAgentInvoices(f).then(found => { setError(''); setRows(found); setApplied(f.status) }).catch(e => { setRows([]); setError(e.message) })
   useEffect(() => { load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const [search, setSearch] = useState('')
   const [page,   setPage]   = useState(1)
   const [summary, setSummary] = useState([])
-  const loadSummary = () => fetchAgentDashboard().then(all => setSummary(all.filter(r => !qpAgent || r.agentCd === qpAgent)))
+  const loadSummary = () => fetchAgentDashboard().then(all => setSummary(all.filter(r => !qpAgent || r.agentCd === qpAgent))).catch(e => setError(e.message))
   useEffect(() => { loadSummary() }, [qpAgent]) // eslint-disable-line react-hooks/exhaustive-deps
   const count = key => summary.reduce((s, r) => s + r[key], 0)
   const agentName = agents.find(a => a.agentCd === qpAgent)?.agentName
@@ -238,7 +239,7 @@ export default function AgentReferralList() {
               </tr>
             </thead>
             <tbody>
-              {found.length === 0 && <EmptyRow colSpan={9} text="No records found." />}
+              {found.length === 0 && <EmptyRow colSpan={9} text={error || 'No records found.'} />}
               {pageRows.map((r, i) => {
                 const paid = sum(r.lines.filter(l => l.status === 'PAID'))
                 const balance = sum(r.lines) - paid

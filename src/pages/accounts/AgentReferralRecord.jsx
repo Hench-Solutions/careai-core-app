@@ -13,7 +13,10 @@ export default function AgentReferralRecord() {
   const [fCurrency, setFCurrency] = useState('')
   const [rows,    setRows]    = useState([])
 
-  const load = (filters = {}) => fetchAgentDashboard(filters).then(setRows)
+  const [error,   setError]   = useState('')
+
+  // A failed load must not look like "no cases".
+  const load = (filters = {}) => fetchAgentDashboard(filters).then(r => { setError(''); setRows(r) }).catch(e => { setRows([]); setError(e.message) })
   useEffect(() => { load() }, [])
 
   function handleRefresh() {
@@ -96,7 +99,7 @@ export default function AgentReferralRecord() {
             </tr>
           </thead>
           <tbody>
-            {shown.length === 0 && <EmptyRow colSpan={8} text="No agents with billed cases." />}
+            {shown.length === 0 && <EmptyRow colSpan={8} text={error || 'No agents with billed cases.'} />}
             {shown.map(r => (
               <tr key={r.agentCd}>
                 <td className="lsrch-td-data">{r.agentName}</td>

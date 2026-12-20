@@ -25,11 +25,11 @@ export default function AgentReferralGenerate() {
   function load(filters = {}) {
     setError('')
     setAgentCalc({})
-    fetchAgentDashboard().then(all => setSummary(all.filter(r => r.agentCd === agentCd)))
+    fetchAgentDashboard().then(all => setSummary(all.filter(r => r.agentCd === agentCd))).catch(e => setError(e.message))
     fetchAgentPendingCases(agentCd, filters).then(cases => {
       setRows(cases)
       setSelected(cases.filter(c => c.commission !== null).map(c => c.claimNo))
-    })
+    }).catch(e => setError(e.message))
   }
   useEffect(() => { load() }, [agentCd]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -114,7 +114,7 @@ export default function AgentReferralGenerate() {
 
       {error && <p className="lsrch-error">{error}</p>}
 
-      {rows.length === 0 && (
+      {rows.length === 0 && !error && (
         <div className="panel-card" style={{ padding: '28px 12px', textAlign: 'center', color: '#888' }}>
           <i className="fas fa-info-circle"></i>&nbsp; No claim pending for receipt.
         </div>
