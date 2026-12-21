@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { STATUS, fetchAgentDashboard, fetchAgentInvoices, invoiceStatus, useAgentOptions, updateAgentLineStatus } from '../../utils/agentReferralApi'
-import { AgentTiles, BillAmount, Tile, StatusBadge, EmptyRow, fmtAmt, bannerStyle, bannerActions } from '../../components/AgentReferralUi'
+import { useAgentStatuses, fetchAgentDashboard, fetchAgentInvoices, invoiceStatus, useAgentOptions, updateAgentLineStatus } from '../../utils/agentReferralApi'
+import { AgentTiles, BillAmount, HospitalPayment, Tile, StatusBadge, EmptyRow, fmtAmt, bannerStyle, bannerActions } from '../../components/AgentReferralUi'
 
 const PAGE_SIZE = 10
 const sum = lines => lines.reduce((s, l) => s + l.commission, 0)
@@ -25,6 +25,7 @@ function printReceipt(inv) {
 
 /** Settlement popup: move selected cases Awaiting → Under Process → Paid. */
 function SettlementPopup({ invoice, status, onClose, onSaved }) {
+  const statusNames = useAgentStatuses()
   const [selected, setSelected] = useState([])
   const [action,   setAction]   = useState('')
   const [error,    setError]    = useState('')
@@ -49,7 +50,7 @@ function SettlementPopup({ invoice, status, onClose, onSaved }) {
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 }}>
       <div className="panel-card" role="dialog" aria-label="Settlement" style={{ width: 'min(1250px, 100%)', maxHeight: '90vh', overflowY: 'auto', padding: 20 }}>
         <h3 style={{ marginTop: 0 }}>Settlement — {invoice.agentName} ({invoice.invoiceNo}, USD)</h3>
-        {status && <p style={{ fontSize: 12, color: '#666' }}>Showing {STATUS[status]} only: {lines.length} of {invoice.lines.length} cases.</p>}
+        {status && <p style={{ fontSize: 12, color: '#666' }}>Showing {statusNames[status]} only: {lines.length} of {invoice.lines.length} cases.</p>}
         {allPaid && (
           <p className="lsrch-error" style={{ background: '#eef7ee', color: '#2e7d32', padding: '10px 14px', borderRadius: 6 }}>
             <i className="fas fa-check-circle"></i>&nbsp; All claims on this receipt are already paid — no further changes allowed.
@@ -73,7 +74,7 @@ function SettlementPopup({ invoice, status, onClose, onSaved }) {
                   <td className="lsrch-td-data">{l.memberName}</td>
                   <td className="lsrch-td-data">{invoice.agentName}</td>
                   <td className="lsrch-td-data cbill-amount"><BillAmount amount={l.hospitalAmt} currencyCd={l.currencyCd} fx={l.fxRate} /></td>
-                  <td className="lsrch-td-data cbill-amount"><BillAmount amount={l.referralAmt} currencyCd={l.currencyCd} fx={l.fxRate} /></td>
+                  <td className="lsrch-td-data cbill-amount"><BillAmount amount={l.referralAmt} currencyCd={l.currencyCd} fx={l.fxRate} /><HospitalPayment row={l} /></td>
                   <td className="lsrch-td-data">{l.commissionType === 'AMT' ? 'Flat' : l.commissionPct}</td>
                   <td className="lsrch-td-data cbill-amount">{fmtAmt(l.commission)}</td>
                   <td><StatusBadge status={l.status} /></td>
@@ -103,7 +104,7 @@ function SettlementPopup({ invoice, status, onClose, onSaved }) {
               <select id="agent-action" className="cbill-input" style={{ width: 220 }} value={action} onChange={e => setAction(e.target.value)}>
                 <option value="">--Select--</option>
                 <option value="PROCESSING">Move To Payment</option>
-                <option value="PAID">Paid</option>
+                <option value="PAID">{statusNames.PAID ?? 'Paid'}</option>
               </select>
             </>
           )}
@@ -118,6 +119,7 @@ function SettlementPopup({ invoice, status, onClose, onSaved }) {
 }
 
 export default function AgentReferralList() {
+  const statusNames = useAgentStatuses()
   const navigate = useNavigate()
   const agents = useAgentOptions()
   const [params] = useSearchParams()
@@ -183,7 +185,7 @@ export default function AgentReferralList() {
               <label className="cbill-label">Status</label>
               <select className="cbill-input" value={filters.status} onChange={set('status')}>
                 <option value="">All</option>
-                {Object.entries(STATUS).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+                {Object.entries(statusNames).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
               </select>
             </div>
             <div className="cbill-filter-item">

@@ -1,4 +1,4 @@
-import { STATUS } from '../utils/agentReferralApi'
+import { useAgentStatuses } from '../utils/agentReferralApi'
 
 export const fmtAmt = n => (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
@@ -32,6 +32,14 @@ export function BillAmount({ amount, currencyCd, fx }) {
   )
 }
 
+/** Whether the hospital has paid us on this case, for deciding whether to pay the agent yet. */
+export function HospitalPayment({ row }) {
+  const [text, color] = row.referralSettled ? ['Hospital paid', '#2e7d32']
+    : row.referralAmt > 0 ? ['Hospital partly paid', '#b26a00']
+    : ['Hospital not paid yet', '#b26a00']
+  return <small style={{ display: 'block', fontWeight: 700, color, whiteSpace: 'nowrap' }}>{text}</small>
+}
+
 // Phone layout helpers: header buttons drop under the title.
 export const bannerStyle = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 16 }
 export const bannerActions = { display: 'flex', flexWrap: 'wrap', gap: 8, marginLeft: 'auto', whiteSpace: 'nowrap' }
@@ -48,10 +56,11 @@ export function Tile({ label, value, color }) {
 const COLORS = { AWAITING: ['#fff4e5', '#b26a00'], PROCESSING: ['#e8f0fe', '#1a56c4'], PAID: ['#eef7ee', '#2e7d32'] }
 
 export function StatusBadge({ status }) {
+  const names = useAgentStatuses()
   const [background, color] = COLORS[status]
   return (
     <span style={{ display: 'inline-block', padding: '3px 10px', borderRadius: 12, fontSize: 12, fontWeight: 600, textAlign: 'center', background, color }}>
-      {STATUS[status]}
+      {names[status] ?? '…'}
     </span>
   )
 }

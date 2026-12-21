@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { createAgentReceipt, fetchAgentDashboard, fetchAgentPendingCases, useAgentOptions } from '../../utils/agentReferralApi'
-import { AgentTiles, BillAmount, fmtAmt, bannerStyle, bannerActions } from '../../components/AgentReferralUi'
+import { createAgentReceipt, useAgentStatuses, fetchAgentDashboard, fetchAgentPendingCases, useAgentOptions } from '../../utils/agentReferralApi'
+import { AgentTiles, BillAmount, HospitalPayment, fmtAmt, bannerStyle, bannerActions } from '../../components/AgentReferralUi'
 
 /** Pending (settled, not yet receipted) cases of one agent → receipt the agent invoices against. */
 export default function AgentReferralGenerate() {
   const navigate = useNavigate()
+  const statusNames = useAgentStatuses()
   const [params] = useSearchParams()
   const agentCd  = params.get('agentCd') ?? ''
   const agents   = useAgentOptions()
@@ -90,8 +91,8 @@ export default function AgentReferralGenerate() {
           <div className="cbill-filter-grid">
             <div className="cbill-filter-item">
               <label className="cbill-label">Status</label>
-              <select className="cbill-input" disabled title="Every pending case starts as Agent Invoice Awaiting">
-                <option>Agent Invoice Awaiting</option>
+              <select className="cbill-input" disabled title="Every pending case starts here">
+                <option>{statusNames.AWAITING}</option>
               </select>
             </div>
             <div className="cbill-filter-item">
@@ -144,7 +145,7 @@ export default function AgentReferralGenerate() {
                       <td className="lsrch-td-data">{r.treatmentTypeCd}</td>
                       <td className="lsrch-td-data">{r.treatmentDt}</td>
                       <td className="lsrch-td-data cbill-amount"><BillAmount amount={r.hospitalAmt} currencyCd={r.currencyCd} fx={r.fxRate} /></td>
-                      <td className="lsrch-td-data cbill-amount"><BillAmount amount={r.referralAmt} currencyCd={r.currencyCd} fx={r.fxRate} /></td>
+                      <td className="lsrch-td-data cbill-amount"><BillAmount amount={r.referralAmt} currencyCd={r.currencyCd} fx={r.fxRate} /><HospitalPayment row={r} /></td>
                       <td className="lsrch-td-data">{r.commissionType === 'AMT' ? 'Flat' : r.commissionType === 'PCT' ? r.commissionPct : '—'}</td>
                       <td className="lsrch-td-data cbill-amount">{r.commission === null ? <span style={{ color: '#c0392b', fontSize: 12 }}>{r.problem}</span> : fmtAmt(r.commission)}</td>
                       <td>

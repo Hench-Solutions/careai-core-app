@@ -1,12 +1,25 @@
 import { useState, useEffect } from 'react'
 import { apiFetch, fetchAgents } from './api'
 
-export const STATUS = { AWAITING: 'Agent Invoice Awaiting', PROCESSING: 'Payment Under Process', PAID: 'Paid' }
 
 // apiFetch reports "API error 400 — /path | message"; screens only want the message.
 const message = err => String(err.message).split(' | ').slice(1).join(' | ') || err.message
 const call = (path, options) => apiFetch(path, options).catch(err => { throw new Error(message(err)) })
 const query = params => new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString()
+
+// Names come from MT_AgentReferralStatus; fetched once per page load.
+let statusNames
+/** { AWAITING: name, PROCESSING: name, PAID: name }, empty until loaded. */
+export function useAgentStatuses() {
+  const [names, setNames] = useState({})
+  useEffect(() => {
+    statusNames ??= call('/Accounts/agent-referral?mode=S')
+      .then(rows => Object.fromEntries(rows.map(r => [r.status, r.name])))
+      .catch(() => { statusNames = undefined; return {} })
+    statusNames.then(setNames)
+  }, [])
+  return names
+}
 
 export const invoiceStatus = inv =>
   inv.lines.every(l => l.status === 'PAID') ? 'PAID'
