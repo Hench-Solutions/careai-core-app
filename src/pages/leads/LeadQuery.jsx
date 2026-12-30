@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { getLeadByClaimNo, fetchQueryItems, submitLeadQuery } from '../../utils/api'
+import { getLeadByClaimNo, fetchQueryItems, getLeadQuery, submitLeadQuery } from '../../utils/api'
 import ValidationModal from '../../components/ValidationModal'
 import PatientInfoCard from '../../components/PatientInfoCard'
 
@@ -19,6 +19,7 @@ export default function LeadQuery() {
 
   // Form state
   const [checked,       setChecked]       = useState({})   // { itemValue: bool }
+  const [requested,     setRequested]     = useState({})   // { itemValue: true } as loaded
   const [freeText,      setFreeText]      = useState({})   // { itemValue: string }
   const [remarks,       setRemarks]       = useState('')
   const [emails,        setEmails]        = useState([])   // [{ email, selected }]
@@ -33,11 +34,17 @@ export default function LeadQuery() {
   useEffect(() => {
     if (!claimNo) { setError('No Treatment ID provided.'); setLoading(false); return }
 
-    Promise.all([getLeadByClaimNo(claimNo), fetchQueryItems()])
-      .then(([leadData, items]) => {
+    Promise.all([getLeadByClaimNo(claimNo), fetchQueryItems(), getLeadQuery(claimNo)])
+      .then(([leadData, items, existing]) => {
         if (!leadData) { setError('Lead not found.'); return }
         setLead(leadData)
         setQueryItems(items)
+
+        // Pre-populate the existing unanswered query
+        const existingChecked = Object.fromEntries(existing.map(q => [q.queryCd, true]))
+        setChecked(existingChecked)
+        setRequested(existingChecked)
+        setFreeText(Object.fromEntries(existing.map(q => [q.queryCd, q.queryFreeText ?? ''])))
 
         // Pre-populate emails from lead member + agent
         const initEmails = []
@@ -177,7 +184,19 @@ export default function LeadQuery() {
                     <div className={`doc-checkbox-wrapper${checked[item.value] ? ' active' : ''}`}>
                       <i className="fas fa-check"></i>
                     </div>
-                    <div className="doc-item-label">{item.text}</div>
+                    <div className="doc-item-label">
+                      {requested[item.value] ? (
+                        <>
+                          <span style={{ marginRight: 8 }}>{item.text}</span>
+                          <span
+                            className="estimate-display-status-badge estimate-display-status-requested"
+                            style={{ padding: '1px 8px', fontSize: 11, whiteSpace: 'nowrap' }}
+                          >
+                            Requested
+                          </span>
+                        </>
+                      ) : item.text}
+                    </div>
                     <input
                       type="text"
                       className="doc-item-input"

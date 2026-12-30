@@ -373,6 +373,22 @@ export async function fetchQueryItems() {
 }
 
 /**
+ * Fetch the case's unanswered query items — returns [{queryCd, queryText, queryFreeText}].
+ * GET /Lead/query?claimNo=xxx
+ */
+export async function getLeadQuery(claimNo) {
+  try {
+    const data = await apiFetch(`/Lead/query?claimNo=${encodeURIComponent(claimNo)}`)
+    // Saving replaces the existing items, so a missing list must stop the form from opening.
+    if (!Array.isArray(data?.responseObj)) throw new Error('Failed to load existing query.')
+    return data.responseObj
+  } catch (err) {
+    if (err.message === 'UNAUTHORIZED') window.dispatchEvent(new CustomEvent('careai:logout'))
+    throw err
+  }
+}
+
+/**
  * Submit lead query (selected documents + email recipients).
  * POST /Lead/query
  */
